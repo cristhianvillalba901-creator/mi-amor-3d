@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Efecto 3D Interactivo - Corazones</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: none; /* Previene el scroll del navegador al arrastrar */
+        }
+
+        body {
+            background-color: #120e1e; /* Fondo oscuro morado/negro */
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+            cursor: grab; /* Cambia el cursor para indicar que se puede agarrar */
+        }
+
+        body:active {
+            cursor: grabbing;
+        }
+
+        /* Contenedor principal que maneja la perspectiva general */
+        .contenedor-perspectiva {
+            width: 100%;
+            height: 100%;
+            perspective: 1200px; /* Profundidad de la 'cámara' */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Este es el cubo invisible que giraremos con el dedo/ratón */
+        .escena-3d {
+            width: 100px;
+            height: 100px;
+            position: relative;
+            transform-style: preserve-3d;
+            /* Esta transformación se actualizará con JavaScript */
+            transform: rotateX(-15deg) rotateY(0deg); 
+            transition: transform 0.1s ease-out; /* Suaviza el movimiento al soltar */
+        }
+
+        /* Estilo base para las capas de texto */
+        .capa-texto {
+            position: absolute;
+            width: 800px; /* Muy ancho para cubrir el giro */
+            height: 800px;
+            top: -350px;
+            left: -350px;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: space-around;
+            justify-content: space-around;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: rgba(180, 230, 255, 0.8);
+            text-shadow: 0 0 10px rgba(0, 191, 255, 0.5);
+            user-select: none; /* Previene que se seleccione el texto */
+            pointer-events: none; /* El texto no interrumpe el clic en el contenedor */
+        }
+
+        .capa-texto span {
+            font-size: 1.4rem;
+            padding: 8px;
+            white-space: nowrap;
+        }
+
+        /* Definición de la profundidad (translateZ) y variación de color/brillo */
+        .capa-z1 { transform: translateZ(-400px) rotate(-3deg); color: rgba(100, 180, 255, 0.4); opacity: 0.5; }
+        .capa-z2 { transform: translateZ(-200px) rotate(2deg); color: rgba(150, 210, 255, 0.7); }
+        .capa-z3 { transform: translateZ(0px); color: #fff; text-shadow: 0 0 15px #00bfff, 0 0 5px #fff; font-size: 1.1em;}
+        .capa-z4 { transform: translateZ(200px) rotate(-2deg); font-size: 1.6rem; color: rgba(200, 240, 255, 0.9); }
+        .capa-z5 { transform: translateZ(400px) rotate(3deg); opacity: 0.6; filter: blur(1px); }
+
+        /* Estilo especial para los corazones y emojis */
+        .corazon {
+            color: #ff4d4d; /* Rojo */
+            text-shadow: 0 0 10px #ff0000;
+        }
+        .emoji {
+            font-size: 1.8rem;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-perspectiva" id="perspectiveContainer">
+        <div class="escena-3d" id="scene3d">
+            
+            <div class="capa-texto capa-z1">
+                <span>TE MUCHO MI BEBE</span><span class="corazon">❤️</span><span>MI BEBE</span><span>TE MUCHO</span>
+                <span>MI BEBE</span><span class="emoji">😍</span><span>TE MUCHO MI BEBE</span>
+                <span>TE MUCHO MI BEBE</span><span class="corazon">❤️</span><span>MI BEBE</span><span>TE MUCHO</span>
+            </div>
+
+            <div class="capa-texto capa-z2">
+                <span>TE MUCHO MI BEBE</span><span class="emoji">🥰</span><span>TE MUCHO</span>
+                <span class="corazon">❤️</span><span>MI BEBE</span><span>TE MUCHO MI BEBE</span>
+                <span>TE MUCHO MI BEBE</span><span class="corazon">❤️</span><span>MI BEBE</span>
+            </div>
+
+            <div class="capa-texto capa-z3">
+                <span class="emoji">😍</span><span>TE MUCHO MI BEBE</span><span class="corazon">❤️</span><span>TE MUCHO</span>
+                <span>TE MUCHO MI BEBE</span><span class="emoji">🥰</span><span>MI BEBE</span>
+                <span class="corazon">❤️</span><span>TE MUCHO MI BEBE</span><span class="emoji">😍</span>
+            </div>
+
+            <div class="capa-texto capa-z4">
+                <span>TE MUCHO MI BEBE</span><span class="corazon">❤️</span><span>MI BEBE</span>
+                <span class="emoji">🥰</span><span>TE MUCHO MI BEBE</span><span>TE MUCHO</span>
+                <span>TE MUCHO MI BEBE</span><span class="corazon">❤️</span><span>MI BEBE</span>
+            </div>
+
+            <div class="capa-texto capa-z5">
+                <span>TE MUCHO MI BEBE</span><span class="corazon">❤️</span><span class="emoji">😍</span>
+                <span>MI BEBE</span><span>TE MUCHO MI BEBE</span><span class="corazon">❤️</span>
+                <span class="emoji">🥰</span><span>TE MUCHO</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const scene = document.getElementById('scene3d');
+        const container = document.getElementById('perspectiveContainer');
+
+        let isDragging = false;
+        let startX, startY;
+        let currentRotationX = -15; // Inclinación inicial
+        let currentRotationY = 0;
+        let targetRotationX = -15;
+        let targetRotationY = 0;
+
+        // Sensibilidad del movimiento (a menor número, más rápido gira)
+        const sensitivity = 5; 
+
+        // --- Eventos de Ratón (PC) ---
+        container.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            container.style.cursor = 'grabbing';
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+            container.style.cursor = 'grab';
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            manejarMovimiento(e.clientX, e.clientY);
+        });
+
+        // --- Eventos Táctiles (Móvil) ---
+        container.addEventListener('touchstart', (e) => {
+            isDragging = true;
+            // Usamos el primer dedo que toca
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+        }, { passive: true });
+
+        window.addEventListener('touchend', () => {
+            isDragging = false;
+        });
+
+        window.addEventListener('touchmove', (e) => {
+            if (!isDragging) return;
+            // Previene scroll mientras arrastras
+            manejarMovimiento(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+
+
+        // --- Función principal de movimiento ---
+        function manejarMovimiento(newX, newY) {
+            const deltaX = newX - startX;
+            const deltaY = newY - startY;
+
+            // Calculamos la nueva rotación basada en cuánto se movió el cursor
+            // Nota: Mover el ratón en X (horizontal) gira la escena en Y
+            targetRotationY = currentRotationY + (deltaX / sensitivity);
+            targetRotationX = currentRotationX - (deltaY / sensitivity);
+
+            // Limitamos la rotación vertical para no "dar la vuelta completa"
+            targetRotationX = Math.max(-60, Math.min(60, targetRotationX));
+
+            // Aplicamos la rotación
+            actualizarTransformacion();
+
+            // Actualizamos el punto de inicio para el próximo movimiento
+            startX = newX;
+            startY = newY;
+            
+            // Guardamos la rotación actual
+            currentRotationX = targetRotationX;
+            currentRotationY = targetRotationY;
+        }
+
+        function actualizarTransformacion() {
+            scene.style.transform = `rotateX(${targetRotationX}deg) rotateY(${targetRotationY}deg)`;
+        }
+
+    </script>
+</body>
+</html>
